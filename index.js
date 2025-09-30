@@ -9,13 +9,17 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Initialize Groq client
 const client = new Groq({ apiKey: process.env.GROQ_API_KEY });
+
+// Root route (new)
+app.get("/", (req, res) => {
+  res.send("✅ AI Recommender API is running. Try GET /ping or POST /api/recommend.");
+});
 
 // Health check
 app.get("/ping", (req, res) => res.send("pong"));
 
-// Recommendation route
+// Recommendation route (unchanged, Groq logic)
 app.post("/api/recommend", async (req, res) => {
   const { preferences, products } = req.body || {};
 
@@ -36,9 +40,8 @@ app.post("/api/recommend", async (req, res) => {
       `Catalog (JSON array): ${JSON.stringify(products)}`
     ].join("\n");
 
-    // Groq chat completion
     const chat = await client.chat.completions.create({
-      model: "llama-3.1-8b-instant", // Groq model name
+      model: "llama-3.1-8b-instant",
       messages: [
         { role: "system", content: system },
         { role: "user", content: user }
@@ -55,7 +58,6 @@ app.post("/api/recommend", async (req, res) => {
       parsed = { recommended_ids: [], reason: "Model did not return valid JSON." };
     }
 
-    // Validate IDs
     const validIds = new Set(products.map(p => p.id));
     const picks = (parsed.recommended_ids || []).filter(id => validIds.has(id)).slice(0, 4);
 
